@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Moon Shelf — избранное</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%2314161d' stroke='%23d7ff69' stroke-width='3'/%3E%3Cpath d='M38 13a21 21 0 1 0 0 38c-8-5-11-12-11-19s3-14 11-19Z' fill='%23d7ff69'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Moon Shelf">
+      <span class="brand-mark">◐</span>
+      <span><strong>Moon Shelf</strong><small>личная коллекция</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="sync-state" id="syncState">Индекс ещё не загружен</span>
+      <button class="button ghost" id="syncButton" type="button">Обновить индекс</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="filters" id="filters">
+      <div class="filter-head">
+        <div><span class="eyebrow">Коллекция</span><h1>Избранное</h1></div>
+        <button class="icon-button mobile-only" id="closeFilters" aria-label="Закрыть фильтры">×</button>
+      </div>
+
+      <label class="field-label" for="search">Поиск</label>
+      <div class="search-wrap">
+        <span>⌕</span><input id="search" type="search" placeholder="Название, автор, серия…" autocomplete="off">
+      </div>
+
+      <div class="field-row">
+        <label><span class="field-label">Сортировка</span>
+          <select id="sort">
+            <option value="favorited_at">Дата добавления</option>
+            <option value="published_at">Дата публикации</option>
+            <option value="views">Просмотры</option>
+            <option value="rating">Рейтинг</option>
+            <option value="downloads">Загрузки</option>
+            <option value="comments">Комментарии</option>
+            <option value="title">Название</option>
+          </select>
+        </label>
+        <label><span class="field-label">Порядок</span>
+          <select id="direction"><option value="desc">Сначала больше / новое</option><option value="asc">Сначала меньше / старое</option></select>
+        </label>
+      </div>
+
+      <div class="tag-header">
+        <div><span class="field-label">Теги</span><span class="tag-hint" id="tagHint">выбрано 0</span></div>
+        <select id="tagMode" aria-label="Режим тегов"><option value="all">Все выбранные</option><option value="any">Любой выбранный</option></select>
+      </div>
+      <input class="tag-search" id="tagSearch" type="search" placeholder="Найти тег…">
+      <div class="selected-tags" id="selectedTags"></div>
+      <div class="tag-list" id="tagList"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+
+      <button class="button subtle" id="clearFilters" type="button">Сбросить фильтры</button>
+    </aside>
+
+    <section class="content">
+      <div class="content-head">
+        <div>
+          <span class="eyebrow">Найдено</span>
+          <div class="result-count"><strong id="resultCount">0</strong><span>работ</span></div>
+        </div>
+        <div class="content-actions">
+          <button class="button ghost mobile-only" id="openFilters" type="button">Фильтры</button>
+          <button class="button random" id="randomButton" type="button"><span>↝</span> Случайный порядок</button>
+        </div>
+      </div>
+
+      <div class="active-summary" id="activeSummary"></div>
+      <div class="empty hidden" id="emptyState"><span>☾</span><h2>Ничего не найдено</h2><p>Попробуйте убрать часть тегов или изменить запрос.</p></div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <nav class="pagination" id="pagination" aria-label="Страницы"></nav>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="static/app.js" defer></script>
+</body>
+</html>

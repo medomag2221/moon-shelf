@@ -1,0 +1,19 @@
+services:
+  moon-favorites:
+    build: .
+    container_name: moon-favorites
+    restart: unless-stopped
+    init: true
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "8092:8092"
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: /data
+      HOME: /tmp
+    volumes:
+      - ./data:/data
+    shm_size: "1gb"
+    security_opt:
+      - no-new-privileges:true
