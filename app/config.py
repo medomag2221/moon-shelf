@@ -40,5 +40,17 @@ class Settings(BaseSettings):
     def browser_profile(self) -> Path:
         return self.data_dir / "browser-profile"
 
+    @property
+    def browser_state_path(self) -> Path:
+        return self.data_dir / "browser-state.json"
+
+    @property
+    def browser_metadata_path(self) -> Path:
+        return self.data_dir / "browser-metadata.json"
+
+    @property
+    def thumbnail_dir(self) -> Path:
+        return self.data_dir / "thumbnails"
+
 
 settings = Settings()

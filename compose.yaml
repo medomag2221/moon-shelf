@@ -7,6 +7,7 @@ services:
     user: "${PUID:-1000}:${PGID:-1000}"
     ports:
       - "8092:8092"
+      - "127.0.0.1:6080:6080"
     env_file:
       - .env
     environment:

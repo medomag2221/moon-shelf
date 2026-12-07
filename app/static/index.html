@@ -16,6 +16,7 @@
     </a>
     <div class="top-actions">
       <span class="sync-state" id="syncState">Индекс ещё не загружен</span>
+      <button class="button verify hidden" id="verifyButton" type="button">Пройти проверку</button>
       <button class="button ghost" id="syncButton" type="button">Обновить индекс</button>
     </div>
   </header>
@@ -78,6 +79,19 @@
       <nav class="pagination" id="pagination" aria-label="Страницы"></nav>
     </section>
   </main>
+
+  <dialog class="browser-dialog" id="browserDialog">
+    <div class="browser-dialog-head">
+      <div><span class="eyebrow">Серверный браузер</span><h2>Проверка Cloudflare</h2></div>
+      <button class="icon-button" id="cancelVerification" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <p>Если появится проверка Cloudflare, пройдите её. На телефоне можно <a id="browserNewTab" target="_blank" rel="noopener">открыть браузер в отдельной вкладке</a> и затем вернуться сюда для синхронизации.</p>
+    <div class="browser-frame-wrap"><iframe id="browserFrame" title="Проверка Cloudflare"></iframe></div>
+    <div class="browser-dialog-actions">
+      <span id="browserHint">Сессия запускается…</span>
+      <button class="button random" id="completeVerification" type="button">Готово — синхронизировать</button>
+    </div>
+  </dialog>
 
   <div class="toast" id="toast" role="status"></div>
   <script src="static/app.js" defer></script>

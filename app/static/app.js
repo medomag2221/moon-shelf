@@ -128,9 +128,18 @@ async function loadTags() {
 
 async function loadStats() {
   try {
-    const stats = await (await fetch("api/stats")).json();
-    const label = stats.status === "running" ? "Идёт обновление…" : stats.finished_at ? `Обновлено ${formatDate(stats.finished_at)} · ${stats.item_count} работ` : `Ежедневно в ${stats.schedule}`;
+    const [stats, session] = await Promise.all([
+      fetch("api/stats").then(response => response.json()),
+      fetch("api/browser-session").then(response => response.json()).catch(() => ({})),
+    ]);
+    const cloudflare = stats.status === "error" && /cloudflare|interactive browser check/i.test(stats.error || "");
+    const showBrowser = stats.status !== "running" && (session.active || cloudflare);
+    const progress = stats.total_pages ? ` ${stats.current_page}/${stats.total_pages}` : "";
+    const cache = stats.total_thumbnails ? ` · превью ${stats.cached_thumbnails}/${stats.total_thumbnails}` : "";
+    const label = stats.status === "running" ? `Идёт обновление…${progress}` : session.active ? "Серверный браузер открыт" : cloudflare ? "Последнее обновление остановлено Cloudflare" : stats.finished_at ? `Обновлено ${formatDate(stats.finished_at)} · ${stats.item_count} работ${cache}` : `Ежедневно в ${stats.schedule}`;
     $("#syncState").textContent = label;
+    $("#verifyButton").classList.toggle("hidden", !showBrowser);
+    $("#verifyButton").textContent = session.active ? "Открыть браузер" : "Пройти проверку";
     if (stats.status === "running") setTimeout(loadStats, 4000);
     if (stats.status === "ok" && window.lastStatus === "running") { await Promise.all([loadTags(), loadItems()]); showToast("Индекс обновлён"); }
     if (stats.status === "error" && window.lastStatus === "running") showToast(`Ошибка обновления: ${stats.error || "неизвестная ошибка"}`, true);
@@ -138,8 +147,42 @@ async function loadStats() {
   } catch (_) {}
 }
 
+function noVncUrl() {
+  const base = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
+  const socketPath = `${base.replace(/^\//, "")}browser/websockify`;
+  return `${base}browser/vnc.html?autoconnect=1&resize=scale&path=${encodeURIComponent(socketPath)}`;
+}
+
+async function openVerification() {
+  const response = await fetch("api/browser-session", {method:"POST"});
+  if (!response.ok) { const body = await response.json().catch(() => ({})); showToast(body.detail || "Не удалось открыть браузер", true); return; }
+  $("#browserFrame").src = noVncUrl();
+  $("#browserNewTab").href = noVncUrl();
+  $("#browserHint").textContent = "Если избранное уже открыто, можно начать синхронизацию.";
+  $("#browserDialog").showModal();
+}
+
+async function closeVerification() {
+  await fetch("api/browser-session", {method:"DELETE"});
+  $("#browserFrame").src = "about:blank";
+  $("#browserDialog").close();
+}
+
+async function completeVerification() {
+  $("#completeVerification").disabled = true;
+  const response = await fetch("api/browser-session/complete", {method:"POST"});
+  $("#completeVerification").disabled = false;
+  if (!response.ok) { const body = await response.json().catch(() => ({})); showToast(body.detail || "Не удалось сохранить сессию", true); return; }
+  $("#browserFrame").src = "about:blank";
+  $("#browserDialog").close();
+  showToast("Cookies сохранены, синхронизация запущена");
+  window.lastStatus = "running";
+  setTimeout(loadStats, 1200);
+}
+
 async function startSync() {
   const response = await fetch("api/sync", {method:"POST"});
+  if (response.status === 409) await loadStats();
   if (!response.ok) { const body = await response.json().catch(() => ({})); showToast(body.detail || "Не удалось начать обновление", true); return; }
   showToast("Обновление запущено");
   window.lastStatus = "running";
@@ -164,6 +207,9 @@ $("#pagination").addEventListener("click", e => { const b = e.target.closest("[d
 $("#randomButton").addEventListener("click", () => { state.sort = "random"; state.seed = Math.floor(Math.random() * 2147483646) + 1; state.page = 1; loadItems(); });
 $("#clearFilters").addEventListener("click", () => { Object.assign(state, {q:"", tags:[], tagMode:"all", sort:"favorited_at", direction:"desc", page:1}); syncControls(); loadItems(); });
 $("#syncButton").addEventListener("click", startSync);
+$("#verifyButton").addEventListener("click", openVerification);
+$("#cancelVerification").addEventListener("click", closeVerification);
+$("#completeVerification").addEventListener("click", completeVerification);
 $("#openFilters").addEventListener("click", () => $("#filters").classList.add("open"));
 $("#closeFilters").addEventListener("click", () => $("#filters").classList.remove("open"));
 window.addEventListener("popstate", () => { readUrlState(); syncControls(); loadItems(); });
