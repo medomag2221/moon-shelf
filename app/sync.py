@@ -3,7 +3,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from playwright.async_api import BrowserContext, Page, async_playwright
+from playwright.async_api import BrowserContext, Page, TimeoutError as PlaywrightTimeout, async_playwright
 
 from .config import settings
 from .browser_session import browser_profile_lock
@@ -52,6 +52,8 @@ async def _ensure_login(page: Page) -> None:
 
 async def _run_with_context(context: BrowserContext) -> int:
     started = datetime.now(timezone.utc).isoformat()
+    page_number = 1
+    total_pages = None
     sync_progress.update(current_page=0, total_pages=0)
     await set_sync_state(status="running", started_at=started, error=None)
     try:
@@ -84,7 +86,16 @@ async def _run_with_context(context: BrowserContext) -> int:
         for page_number in range(2, total_pages + 1):
             rowstart = (page_number - 1) * 30
             await asyncio.sleep(max(settings.request_delay_seconds, 0))
-            await page.goto(settings.favorites_page_url(rowstart), wait_until="domcontentloaded")
+            url = settings.favorites_page_url(rowstart)
+            for attempt in range(3):
+                try:
+                    await page.goto(url, wait_until="domcontentloaded")
+                    break
+                except PlaywrightTimeout:
+                    if attempt == 2:
+                        raise SyncError(f"Страница {page_number}/{total_pages} не загрузилась за три попытки") from None
+                    logger.warning("Favorites page %s timed out, retrying", page_number)
+                    await asyncio.sleep(5 * (attempt + 1))
             await _challenge_guard(page)
             items, _ = parse_favorites_page(await page.content(), settings.base_url)
             if not items:
@@ -96,11 +107,12 @@ async def _run_with_context(context: BrowserContext) -> int:
         await replace_items(list(by_id.values()), total_pages)
         return len(by_id)
     except Exception as exc:
-        logger.exception("Favorites sync failed")
+        page_label = f"{page_number}/{total_pages}" if total_pages else str(page_number)
+        logger.exception("Favorites sync failed on page %s", page_label)
         await set_sync_state(
             status="error",
             finished_at=datetime.now(timezone.utc).isoformat(),
-            error=str(exc)[:1000],
+            error=f"Страница {page_label}: {exc}"[:1000],
         )
         raise
 

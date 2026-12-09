@@ -138,6 +138,9 @@ async function loadStats() {
     const cache = stats.total_thumbnails ? ` · превью ${stats.cached_thumbnails}/${stats.total_thumbnails}` : "";
     const label = stats.status === "running" ? `Идёт обновление…${progress}` : session.active ? "Серверный браузер открыт" : cloudflare ? "Последнее обновление остановлено Cloudflare" : stats.finished_at ? `Обновлено ${formatDate(stats.finished_at)} · ${stats.item_count} работ${cache}` : `Ежедневно в ${stats.schedule}`;
     $("#syncState").textContent = label;
+    if (stats.status === "error" && !cloudflare) {
+      $("#syncState").textContent = `Ошибка обновления: ${(stats.error || "неизвестная ошибка").split("\n")[0]}`;
+    }
     $("#verifyButton").classList.toggle("hidden", !showBrowser);
     $("#verifyButton").textContent = session.active ? "Открыть браузер" : "Пройти проверку";
     if (stats.status === "running") setTimeout(loadStats, 4000);

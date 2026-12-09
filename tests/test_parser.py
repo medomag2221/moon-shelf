@@ -5,6 +5,32 @@ from app.parser import canonical_content_url, parse_favorites_page, parse_ru_dat
 def test_parse_ru_date():
     assert parse_ru_date("19 Сентября 2026 в 19:10") == "2026-09-19T19:10:00"
     assert parse_ru_date("11 Июня 2016") == "2016-06-11T00:00:00"
+    assert parse_ru_date("31 Февраля 2026") is None
+
+
+def test_favorites_card_with_missing_and_grouped_counters():
+    html = """
+    <table class="tbl2"><tr>
+      <td rowspan="6"><a href="/7046--example.html">Example</a></td>
+      <td>Просмотров: Загрузок: 12&#8239;345 Комментариев: 7</td>
+    </tr></table>
+    """
+    items, _ = parse_favorites_page(html, "https://nude-moon.org")
+    assert len(items) == 1
+    assert items[0]["views"] == 0
+    assert items[0]["downloads"] == 12345
+    assert items[0]["comments"] == 7
+
+
+def test_favorites_card_without_title_or_thumbnail_source():
+    html = """
+    <table class="tbl2"><tr><td rowspan="6">
+      <a href="/7046--example.html"><img class="news_pic2"></a>
+    </td></tr></table>
+    """
+    items, _ = parse_favorites_page(html, "https://nude-moon.org")
+    assert items[0]["title"] == "Работа №7046"
+    assert items[0]["image_url"] is None
 
 
 def test_seeded_hash_changes_order():

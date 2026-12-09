@@ -35,14 +35,19 @@ def parse_ru_date(value: str | None) -> str | None:
     month = RU_MONTHS.get(normalized)
     if not month:
         return None
-    return datetime(
-        int(year), month, int(day), int(hour or 0), int(minute or 0)
-    ).isoformat()
+    try:
+        return datetime(
+            int(year), month, int(day), int(hour or 0), int(minute or 0)
+        ).isoformat()
+    except ValueError:
+        return None
 
 
 def _number(text: str, label: str) -> int:
-    match = re.search(rf"{re.escape(label)}:\s*([\d\s]+)", text, re.I)
-    return int(re.sub(r"\D", "", match.group(1))) if match else 0
+    match = re.search(rf"{re.escape(label)}:\s*(\d+(?:[ \u00a0\u202f]\d{{3}}\b)*)", text, re.I)
+    if not match:
+        return 0
+    return int(re.sub(r"\s", "", match.group(1)))
 
 
 def _linked_value(card: Tag, prefix: str) -> str | None:
@@ -67,12 +72,16 @@ def parse_card(card: Tag, base_url: str) -> dict | None:
     if not id_match:
         return None
 
-    title = content_link.get("title")
-    if not title:
-        image = content_link.find("img")
-        title = image.get("alt") if image else content_link.get_text(" ", strip=True)
+    link_image = content_link.find("img")
+    title = (
+        (content_link.get("title") or "").strip()
+        or ((link_image.get("alt") or "").strip() if link_image else "")
+        or content_link.get_text(" ", strip=True)
+        or f"Работа №{id_match.group(1)}"
+    )
 
     image = card.select_one("img.news_pic2")
+    image_src = (image.get("src") or "").strip() if image else ""
     delete_link = card.select_one('a[href*="favorites?del="]')
     favorite_match = re.search(r"[?&]del=(\d+)", delete_link.get("href", "")) if delete_link else None
     tags = [a.get_text(" ", strip=True) for a in card.select("div#tags a")]
@@ -93,9 +102,9 @@ def parse_card(card: Tag, base_url: str) -> dict | None:
     return {
         "source_id": int(id_match.group(1)),
         "favorite_id": int(favorite_match.group(1)) if favorite_match else None,
-        "title": title.strip(),
+        "title": title,
         "url": canonical_content_url(href, base_url),
-        "image_url": urljoin(base_url, image.get("src")) if image else None,
+        "image_url": urljoin(base_url, image_src) if image_src else None,
         "description": description.get_text(" ", strip=True) if description else None,
         "author": _linked_value(card, "mangaka"),
         "series": _linked_value(card, "seria"),
